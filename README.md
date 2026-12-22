@@ -1,0 +1,69 @@
+# HeadlessNext Live Site
+
+Puts an existing WordPress site online through Next.js with the design it already has.
+The site keeps its own theme, page builder and plugins, and nobody has to touch the Next.js code.
+This is a test version. It has not run on Vercel yet.
+
+## Put a site online
+
+WordPress must be on the internet with HTTPS. Vercel cannot open a site on your own computer.
+
+1. In WordPress, install `headlessnext-live.zip` under Plugins > Add New > Upload, and activate it.
+2. Open Settings > Live Site and copy the key.
+3. Press **Deploy to Vercel**, sign in, and paste the key as `HEADLESSNEXT_KEY`.
+4. Open the new site once. WordPress then knows its address, and edits appear on the live site by themselves.
+
+To use your own domain, add it in Vercel, then enter it under Settings > Live Site in WordPress.
+The Deploy button copies the public repository named in `HEADLESSNEXT_LIVE_REPO`. That repository must exist first.
+
+## Check a site first
+
+`npm run check-site -- <WordPress URL> <live URL>` opens the site's pages in both places and reports
+differences in status, title, text and design classes, links that still point to WordPress, and broken files.
+It only reads pages. It does not compare screenshots, and it does not send forms or place orders.
+
+## Work on it
+
+1. Copy `.env.example` to `.env.local` and paste the key.
+2. `npm install`, `npm run build`, `npm start`, then open http://localhost:3105/
+3. `npm test` runs the unit tests. `php -d extension=zip scripts/make-plugin-zip.php` packs the plugin.
+
+## How it works
+
+- `app/[[...slug]]/route.ts` fetches the page from WordPress, points its URLs at the live site and caches it.
+- Cart, checkout, account, search, REST and form requests go straight to WordPress and are never cached.
+  So does any page that WordPress itself marks as not cacheable, and any visitor with a cart, login or comment cookie.
+- `/wp-admin/`, `/wp-login.php` and previews open on WordPress. `xmlrpc.php` is blocked.
+- Every change in WordPress refreshes all cached pages, because one edit can change menus and lists too.
+- Cached pages older than `MAX_PAGE_AGE_SECONDS` (6 hours by default) are fetched again, so forms do not expire.
+- To replace one page with React, add its own route, such as `app/about/page.tsx`.
+- The hosting in front of this app must set `X-Forwarded-For` itself, or visitors could fake their address. Vercel does.
+
+## Known limits
+
+- Vercel accepts uploads up to 4.5 MB per request by default, and its free plan is not for business sites.
+- Plugins licensed to one domain, reCAPTCHA keys and social logins need the live domain added in their own settings.
+- Prices or languages chosen by the visitor's country are not separated in the cache.
+- A login made on the WordPress address does not carry over to the live address.
+- Both addresses can be found by search engines. Canonical links on the live site point to the live site.
+- A host firewall may refuse requests from Vercel and has to allow them.
+
+## Tested on local sites
+
+- 17 local WordPress sites, up to 13 pages each: shops, LMS, news, portfolio and page-builder sites, including
+  plain permalinks, `index.php` permalinks and folder names with spaces.
+- Installing the zip, connecting with only the key, and pages refreshing after an edit and a deletion.
+- Password-protected pages, a cart per visitor, partial files for video, and WordPress being down.
+- An earlier version: a guest order with cash on delivery, and Contact Form 7 with a file upload.
+
+## Not tested yet
+
+- Vercel, the Deploy button, and WordPress and Next.js on different servers.
+- Card payments, email delivery, memberships and customer logins through the live address.
+
+## Speed demo
+
+Set `SPEED_DEMO=1`, restart, and open http://localhost:3105/speed-demo
+It times the same page from WordPress and from Next.js in the visitor's browser.
+Leave it off on a customer's site, because it shows the WordPress address.
+The texts and pages in `app/(demo)/speed-demo/page.tsx` describe this test computer.
