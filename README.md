@@ -8,7 +8,7 @@ This is a test version.
 
 WordPress must be on the internet with HTTPS. Vercel cannot open a site on your own computer.
 
-1. In WordPress, install `headlessnext-live.zip` under Plugins > Add New > Upload, and activate it.
+1. Get the HeadlessNext Live Site plugin (`headlessnext-live.zip`), which is not in this repository. Install it under Plugins > Add New > Upload, and activate it.
 2. Open Settings > Live Site and copy the key.
 3. Press **Deploy to Vercel**, sign in, and paste the key as `HEADLESSNEXT_KEY`.
 4. Open the new site once. WordPress then knows its address, and edits appear on the live site by themselves.
@@ -29,7 +29,7 @@ It only reads pages. It does not compare screenshots, and it does not send forms
 
 1. Copy `.env.example` to `.env.local` and paste the key.
 2. `npm install`, `npm run build`, `npm start`, then open http://localhost:3105/
-3. `npm test` runs the unit tests. `php -d extension=zip scripts/make-plugin-zip.php` packs the plugin.
+3. `npm test` runs the unit tests.
 
 ## How it works
 
@@ -37,7 +37,7 @@ It only reads pages. It does not compare screenshots, and it does not send forms
 - Cart, checkout, account, search, REST and form requests go straight to WordPress and are never cached.
   So does any page that WordPress itself marks as not cacheable, and any visitor with a cart, login or comment cookie.
 - On a shared domain, comments, page passwords, `admin-ajax.php` and `admin-post.php` go from the browser to WordPress
-  (`lib/direct.ts`, `includes/direct.php`). WordPress accepts them only from the live address, and the visitor's login,
+  (`lib/direct.ts` and the plugin). WordPress accepts them only from the live address, and the visitor's login,
   cart, comment and page-password cookies are then valid on the whole domain, so every site on it must be trusted.
 - `/wp-admin/`, `/wp-login.php` and previews open on WordPress. `xmlrpc.php` is blocked.
 - Every change in WordPress refreshes all cached pages, because one edit can change menus and lists too.
