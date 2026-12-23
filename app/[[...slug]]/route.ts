@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { config, NotConnected, publicUrl, SITE_TAG } from "@/lib/config";
+import { addBrowserScript, canFollow, type Direct, isFormAddress, readDirect, shareCookie } from "@/lib/direct";
 import { classify, isTooOld, pageQuery, requestHeaders, responseHeaders, rewriteCookie, rewriteUrls } from "@/lib/rewrite";
 
 /**
@@ -25,6 +26,20 @@ async function askWordPress(url: string, options: RequestInit, seconds: number):
   }
 }
 
+/** Whether this visitor's browser may talk to WordPress itself. The answer is kept like a page. */
+async function directMode(site: string): Promise<Direct | null> {
+  try {
+    const answer = await askWordPress(`${config.wpUrl}/?headlessnext_direct=1`, {
+      headers: { "user-agent": AGENT, "x-headlessnext-front-end": config.secret, "x-headlessnext-url": config.liveUrl },
+      cache: "force-cache",
+      next: { tags: [SITE_TAG], revalidate: 3600 },
+    }, 10);
+    return answer.ok ? readDirect(await answer.text(), config.wpUrl, site) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function send(request: NextRequest, upstream: Response, cacheControl: string, withCookies: boolean, mode: string): Promise<Response> {
   const site = publicUrl(request);
   const headers = responseHeaders(upstream.headers);
@@ -32,13 +47,18 @@ async function send(request: NextRequest, upstream: Response, cacheControl: stri
   headers.set("x-headless-mode", mode);
   const location = upstream.headers.get("location");
   if (location) headers.set("location", rewriteUrls(location, config.wpUrl, site));
-  if (withCookies) for (const c of upstream.headers.getSetCookie()) headers.append("set-cookie", rewriteCookie(c));
+  const cookies = withCookies ? upstream.headers.getSetCookie() : [];
+  const type = upstream.headers.get("content-type") ?? "";
+  const isPage = mode !== "asset" && type.startsWith("text/html");
+  const direct = isPage || cookies.length ? await directMode(site) : null;
+  for (const c of cookies) headers.append("set-cookie", shareCookie(rewriteCookie(c), direct));
 
   const partial = upstream.status === 206;
-  if (upstream.body && !partial && TEXT.test(upstream.headers.get("content-type") ?? "")) {
+  if (upstream.body && !partial && TEXT.test(type)) {
     headers.delete("etag");
     headers.delete("accept-ranges");
-    return new Response(rewriteUrls(await upstream.text(), config.wpUrl, site), { status: upstream.status, headers });
+    const text = rewriteUrls(await upstream.text(), config.wpUrl, site);
+    return new Response(isPage && direct ? addBrowserScript(text, config.wpUrl) : text, { status: upstream.status, headers });
   }
   // Video players need the size. It is only right when nothing was unpacked on the way.
   const size = upstream.headers.get("content-length");
@@ -77,6 +97,10 @@ async function handle(request: NextRequest): Promise<Response> {
 
   if (mode === "blocked") return new Response("Not found", { status: 404 });
   if (mode === "admin") return Response.redirect(target, 302);
+  if (mode === "dynamic" && isFormAddress(pathname, searchParams) && canFollow(request.headers.get("sec-fetch-mode")) && (await directMode(publicUrl(request)))) {
+    // 307 repeats the form with everything in it. WordPress needs the full address of the page it was on.
+    return new Response(null, { status: 307, headers: { location: target, "cache-control": "private, no-store", "referrer-policy": "no-referrer-when-downgrade" } });
+  }
   if (mode === "dynamic") return passThrough(request, target);
   if (mode === "asset") return sendFile(request, target);
 

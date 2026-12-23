@@ -79,7 +79,7 @@ async function comparePage(path) {
   if (a.status !== b.status) return problem(path, `WordPress answered ${a.status}, this app ${b.status}`);
   if (b.leftTo && !a.leftTo) return problem(path, `sends the visitor away to ${b.leftTo}`);
   if (typeof b.body !== "string") return;
-  const left = b.body.match(leftover);
+  const left = b.body.replace(/<script>\(function\(w,b\)\{[\s\S]*?<\/script>/, "").match(leftover);
   if (left) problem(path, `${left.length} links still point to WordPress`);
   if (!b.type.includes("html")) return { path, mode: b.headers.get("x-headless-mode"), html: "" };
   if (title(a.body) !== title(b.body)) problem(path, `title differs: "${title(a.body)}" / "${title(b.body)}"`);

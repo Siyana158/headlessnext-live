@@ -2,7 +2,7 @@
 
 Puts an existing WordPress site online through Next.js with the design it already has.
 The site keeps its own theme, page builder and plugins, and nobody has to touch the Next.js code.
-This is a test version. It has not run on Vercel yet.
+This is a test version.
 
 ## Put a site online
 
@@ -13,7 +13,10 @@ WordPress must be on the internet with HTTPS. Vercel cannot open a site on your 
 3. Press **Deploy to Vercel**, sign in, and paste the key as `HEADLESSNEXT_KEY`.
 4. Open the new site once. WordPress then knows its address, and edits appear on the live site by themselves.
 
-To use your own domain, add it in Vercel, then enter it under Settings > Live Site in WordPress.
+To use your own domain, add it in Vercel, deploy again, then enter it under Settings > Live Site in WordPress.
+Give both sites addresses on the same domain, such as `www.example.com` and `cms.example.com`. Some web hosts stop
+comments, password pages and `admin-ajax.php` requests that come from Vercel's servers. On a shared domain the
+visitor's own browser sends those to WordPress.
 The Deploy button copies the public repository named in `HEADLESSNEXT_LIVE_REPO`. That repository must exist first.
 
 ## Check a site first
@@ -33,6 +36,9 @@ It only reads pages. It does not compare screenshots, and it does not send forms
 - `app/[[...slug]]/route.ts` fetches the page from WordPress, points its URLs at the live site and caches it.
 - Cart, checkout, account, search, REST and form requests go straight to WordPress and are never cached.
   So does any page that WordPress itself marks as not cacheable, and any visitor with a cart, login or comment cookie.
+- On a shared domain, comments, page passwords, `admin-ajax.php` and `admin-post.php` go from the browser to WordPress
+  (`lib/direct.ts`, `includes/direct.php`). WordPress accepts them only from the live address, and the visitor's login,
+  cart, comment and page-password cookies are then valid on the whole domain, so every site on it must be trusted.
 - `/wp-admin/`, `/wp-login.php` and previews open on WordPress. `xmlrpc.php` is blocked.
 - Every change in WordPress refreshes all cached pages, because one edit can change menus and lists too.
 - Cached pages older than `MAX_PAGE_AGE_SECONDS` (6 hours by default) are fetched again, so forms do not expire.
@@ -46,7 +52,7 @@ It only reads pages. It does not compare screenshots, and it does not send forms
 - Prices or languages chosen by the visitor's country are not separated in the cache.
 - A login made on the WordPress address does not carry over to the live address.
 - Both addresses can be found by search engines. Canonical links on the live site point to the live site.
-- A host firewall may refuse requests from Vercel and has to allow them.
+- A host firewall may refuse other requests from Vercel too and then has to allow them.
 
 ## Tested on local sites
 
