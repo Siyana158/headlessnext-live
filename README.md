@@ -66,10 +66,12 @@ It only reads pages. It does not compare screenshots, and it does not send forms
 
 - One WordPress site on shared hosting with the live site on Vercel, put online with the Deploy button.
 - 15 pages compared, a form, a page password, comments, `admin-ajax.php`, and an edit reaching the live site.
+- WooCommerce on that site: simple, variable and virtual products, separate carts, a coupon, shipping, cash on delivery
+  through the block and the classic checkout, sign-up, login, logout, order history, a price change, and links in email.
 
 ## Not tested yet
 
-- Shops, page builders and form plugins on that setup, and card payments, email delivery and customer logins.
+- Page builders and form plugins on that setup, card and online payments, refunds, subscriptions and email delivery.
 
 ## Speed demo
 

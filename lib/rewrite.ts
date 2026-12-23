@@ -100,6 +100,8 @@ export function classify(method: string, path: string, query: URLSearchParams, c
   if (/^\/xmlrpc\.php/.test(path)) return "blocked";
   // The form on a password-protected page posts here, and its cookie has to reach the public site.
   if (/\/wp-login\.php$/.test(path) && query.get("action") === "postpass") return "dynamic";
+  // Shop account pages use a few of the dashboard's own scripts and styles.
+  if ((method === "GET" || method === "HEAD") && /^(\/[\w-]+)?\/wp-admin\/(js|css|images)\/[\w./-]+\.(js|css|png|gif|svg)$/.test(path)) return "asset";
   // WordPress itself may live one folder deeper than the site.
   if (/^(\/[\w-]+)?\/wp-(login\.php|admin(\/|$))/.test(path) && !/\/wp-admin\/admin-(ajax|post)\.php$/.test(path)) return "admin";
   if (method !== "GET" && method !== "HEAD") return "dynamic";
