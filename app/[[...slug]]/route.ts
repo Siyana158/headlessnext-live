@@ -8,6 +8,8 @@ import { classify, isTooOld, pageQuery, requestHeaders, responseHeaders, rewrite
  */
 
 const TEXT = /^(text\/(html|css|xml|xsl|plain|javascript)|application\/(json|xml|(x-)?javascript|[\w.-]+\+(json|xml)))/;
+/** Players ask for these in parts, which a CDN answers with the whole file once it has kept a copy. */
+const MEDIA = /^(video|audio)\//;
 const PHONE = /Mobile|Android|iPhone|iPod/;
 /** Some hosts refuse requests that do not name a browser. */
 const AGENT = "Mozilla/5.0 (compatible; HeadlessNext)";
@@ -64,7 +66,8 @@ async function sendFile(request: NextRequest, target: string): Promise<Response>
   // Part of a packed file cannot be unpacked.
   if (headers.has("range")) headers.set("accept-encoding", "identity");
   const upstream = await askWordPress(target, { headers, cache: "no-store" }, 60);
-  return send(request, upstream, upstream.ok || upstream.status === 304 ? "public, max-age=86400, s-maxage=86400" : "no-store", false, "asset");
+  const keep = MEDIA.test(upstream.headers.get("content-type") ?? "") ? "public, max-age=86400" : "public, max-age=86400, s-maxage=86400";
+  return send(request, upstream, upstream.ok || upstream.status === 304 ? keep : "no-store", false, "asset");
 }
 
 async function handle(request: NextRequest): Promise<Response> {

@@ -119,6 +119,8 @@ async function checkAssets(pages) {
     }
   }));
   if (bytes) {
+    // A CDN may answer with a whole picture it kept, which is fine, so ask for a copy it does not have.
+    bytes += `?part=${Date.now()}`;
     const [a, b] = [await get(wp + bytes, { range: "bytes=0-99" }), await get(pub + bytes, { range: "bytes=0-99" })];
     if (a.status !== b.status) problem(bytes, `part of a file (needed for video): WordPress ${a.status}, this app ${b.status}`);
   }
