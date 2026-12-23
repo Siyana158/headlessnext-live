@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { config, NotConnected, publicUrl, SITE_TAG } from "@/lib/config";
 import { addBrowserScript, canFollow, type Direct, isFormAddress, readDirect, shareCookie } from "@/lib/direct";
-import { classify, isTooOld, pageQuery, requestHeaders, responseHeaders, rewriteCookie, rewriteUrls } from "@/lib/rewrite";
+import { classify, isTooOld, isWrongFile, pageQuery, requestHeaders, responseHeaders, rewriteCookie, rewriteUrls } from "@/lib/rewrite";
 
 /**
  * Serves any WordPress page with its own theme or page-builder design.
@@ -86,6 +86,10 @@ async function sendFile(request: NextRequest, target: string): Promise<Response>
   // Part of a packed file cannot be unpacked.
   if (headers.has("range")) headers.set("accept-encoding", "identity");
   const upstream = await askWordPress(target, { headers, cache: "no-store" }, 60);
+  if (upstream.ok && isWrongFile(request.nextUrl.pathname, upstream.headers.get("content-type"))) {
+    await upstream.body?.cancel();
+    return new Response(null, { status: 302, headers: { location: target, "cache-control": "no-store" } });
+  }
   const keep = MEDIA.test(upstream.headers.get("content-type") ?? "") ? "public, max-age=86400" : "public, max-age=86400, s-maxage=86400";
   return send(request, upstream, upstream.ok || upstream.status === 304 ? keep : "no-store", false, "asset");
 }

@@ -95,6 +95,12 @@ export function pageQuery(query: URLSearchParams): string {
   return kept.length ? `?${new URLSearchParams(kept)}` : "";
 }
 
+/**
+ * Some web hosts answer a server's request for a script or style with a page that checks the browser.
+ * The visitor's own browser gets the real file, so it is sent to WordPress for it.
+ */
+export const isWrongFile = (path: string, type: string | null) => /\.(js|css)$/.test(path) && /^text\/html/i.test(type ?? "");
+
 /** Decide how a request is served. Anything personal or uncertain is never cached. */
 export function classify(method: string, path: string, query: URLSearchParams, cookies: string, rules = NO_RULES): Mode {
   if (/^\/xmlrpc\.php/.test(path)) return "blocked";

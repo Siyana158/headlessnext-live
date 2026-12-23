@@ -108,11 +108,15 @@ async function checkAssets(pages) {
   }
   const queue = [...urls];
   let bytes;
+  let fromWordPress = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let url; (url = queue.pop()); ) {
       const path = url.slice(pub.length);
       const result = await get(url);
-      if (result.status !== 200) {
+      if (result.status === 302 && result.headers.get("location") === wp + path) fromWordPress++;
+      else if (result.status === 200 && /\.(js|css)$/.test(new URL(url).pathname) && result.type.includes("text/html")) {
+        problem(path, "file: a web page arrived in place of the script or style");
+      } else if (result.status !== 200) {
         const original = await get(wp + path);
         if (original.status !== result.status) problem(path, `file: WordPress ${original.status}, this app ${result.status}`);
       } else if (!bytes && typeof result.body === "number" && result.body > 200) bytes = path;
@@ -124,6 +128,7 @@ async function checkAssets(pages) {
     const [a, b] = [await get(wp + bytes, { range: "bytes=0-99" }), await get(pub + bytes, { range: "bytes=0-99" })];
     if (a.status !== b.status) problem(bytes, `part of a file (needed for video): WordPress ${a.status}, this app ${b.status}`);
   }
+  if (fromWordPress) notes.push(`${fromWordPress} scripts or styles come straight from WordPress, because its host does not give them to servers`);
   return urls.size;
 }
 
