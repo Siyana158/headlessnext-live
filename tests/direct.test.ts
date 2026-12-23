@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { addBrowserScript, canFollow, isFormAddress, readDirect, shareCookie } from "../lib/direct.ts";
+import { addBrowserScript, asGuest, canFollow, isFormAddress, isGuest, readDirect, shareCookie } from "../lib/direct.ts";
 
 const WP = "https://cms.shop.com";
 const LIVE = "https://www.shop.com";
@@ -29,8 +29,16 @@ test("shares only the cookies that say who the visitor is", () => {
   assert.equal(shareCookie("wordpress_sec_1=a; Path=/", direct), "wordpress_sec_1=a; Path=/");
   assert.equal(shareCookie("wp-postpass_1=a; Path=/", null), "wp-postpass_1=a; Path=/");
 });
-test("sends admin-ajax to WordPress with cookies and leaves the rest alone", () => {
-  const html = addBrowserScript('<html><head lang="en"><title>x</title></head>', WP);
+test("tells WordPress when the visitor is a guest on the live site", () => {
+  assert.ok(isGuest("") && isGuest("woocommerce_items_in_cart=1"));
+  assert.ok(!isGuest("a=1; wordpress_logged_in_12ab=x"));
+  assert.equal(asGuest(`${WP}/wp-comments-post.php`, true), `${WP}/wp-comments-post.php?headlessnext_guest=1`);
+  assert.equal(asGuest(`${WP}/wp-login.php?action=postpass`, true), `${WP}/wp-login.php?action=postpass&headlessnext_guest=1`);
+  assert.equal(asGuest(`${WP}/a`, false), `${WP}/a`);
+});
+for (const guest of [true, false]) test(`sends admin-ajax to WordPress with cookies and leaves the rest alone, guest: ${guest}`, () => {
+  const mark = (first: string) => (guest ? `${first}headlessnext_guest=1` : "");
+  const html = addBrowserScript('<html><head lang="en"><title>x</title></head>', WP, guest);
   assert.match(html, /^<html><head lang="en"><script>/);
   const seen: { url: string; credentials: boolean }[] = [];
   class Xhr {
@@ -48,5 +56,5 @@ test("sends admin-ajax to WordPress with cookies and leaves the rest alone", () 
     window.fetch(url);
   }
   const both = (url: string, credentials: boolean) => [{ url, credentials }, { url, credentials }];
-  assert.deepEqual(JSON.parse(JSON.stringify(seen)), [...both(`${WP}/wp-admin/admin-ajax.php?a=1`, true), ...both(`${WP}/wp-admin/admin-ajax.php`, true), ...both("/contact/", false), ...both("https://other.com/wp-admin/admin-ajax.php", false)]);
+  assert.deepEqual(JSON.parse(JSON.stringify(seen)), [...both(`${WP}/wp-admin/admin-ajax.php?a=1${mark("&")}`, true), ...both(`${WP}/wp-admin/admin-ajax.php${mark("?")}`, true), ...both("/contact/", false), ...both("https://other.com/wp-admin/admin-ajax.php", false)]);
 });

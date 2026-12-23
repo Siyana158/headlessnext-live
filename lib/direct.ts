@@ -36,23 +36,32 @@ export function shareCookie(cookie: string, direct: Direct | null): string {
   return direct && SHARED_COOKIE.test(cookie) ? `${cookie}; Domain=${direct.domain}` : cookie;
 }
 
+/** Whether this visitor is not logged in on the live site. */
+export const isGuest = (cookies: string) => !/(^|;\s*)wordpress_logged_in_/.test(cookies);
+
+/**
+ * Site owners are often logged in on the WordPress address in the same browser. This tells WordPress
+ * to ignore that login, because the page was made for a guest.
+ */
+export const asGuest = (url: string, guest: boolean) => (guest ? `${url}${url.includes("?") ? "&" : "?"}headlessnext_guest=1` : url);
+
 /** Runs before the page's own scripts and sends their admin-ajax requests to WordPress, with cookies. */
-function browserScript(wpUrl: string): string {
+function browserScript(wpUrl: string, guest: boolean): string {
   const base = JSON.stringify(wpUrl).replace(/</g, "\\u003c");
-  return `<script>(function(w,b){
+  return `<script>(function(w,b,g){
 function to(u){try{u=new URL(u,document.baseURI)}catch(e){return ""}
 if(!/\\/wp-admin\\/admin-ajax\\.php$/.test(u.pathname))return "";
-if(u.origin===location.origin)return b+u.pathname+u.search;
-return u.href.indexOf(b+"/")===0?u.href:""}
+var t=u.origin===location.origin?b+u.pathname+u.search:u.href.indexOf(b+"/")===0?u.href:"";
+return t&&g?t+(t.indexOf("?")<0?"?":"&")+"headlessnext_guest=1":t}
 var open=XMLHttpRequest.prototype.open;
 XMLHttpRequest.prototype.open=function(m,u){var a=[].slice.call(arguments),t=to(u);if(t)a[1]=t;var r=open.apply(this,a);if(t)this.withCredentials=true;return r};
 var get=w.fetch;
 if(get)w.fetch=function(i,o){var q=typeof Request!=="undefined"&&i instanceof Request,t=to(q?i.url:i);
 if(!t)return get.apply(w,arguments);
 return get.call(w,q?new Request(t,i):t,Object.assign({},o,{credentials:"include"}))};
-})(window,${base})</script>`;
+})(window,${base},${guest})</script>`;
 }
 
-export function addBrowserScript(html: string, wpUrl: string): string {
-  return html.replace(/<head(\s[^>]*)?>/i, (head) => head + browserScript(wpUrl));
+export function addBrowserScript(html: string, wpUrl: string, guest: boolean): string {
+  return html.replace(/<head(\s[^>]*)?>/i, (head) => head + browserScript(wpUrl, guest));
 }

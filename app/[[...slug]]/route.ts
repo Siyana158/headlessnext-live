@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { config, NotConnected, publicUrl, SITE_TAG } from "@/lib/config";
-import { addBrowserScript, canFollow, type Direct, isFormAddress, readDirect, shareCookie } from "@/lib/direct";
+import { addBrowserScript, asGuest, canFollow, type Direct, isFormAddress, isGuest, readDirect, shareCookie } from "@/lib/direct";
 import { classify, isTooOld, isWrongFile, pageQuery, requestHeaders, responseHeaders, rewriteCookie, rewriteUrls } from "@/lib/rewrite";
 
 /**
@@ -58,7 +58,7 @@ async function send(request: NextRequest, upstream: Response, cacheControl: stri
     headers.delete("etag");
     headers.delete("accept-ranges");
     const text = rewriteUrls(await upstream.text(), config.wpUrl, site);
-    return new Response(isPage && direct ? addBrowserScript(text, config.wpUrl) : text, { status: upstream.status, headers });
+    return new Response(isPage && direct ? addBrowserScript(text, config.wpUrl, mode === "cached" || isGuest(request.headers.get("cookie") ?? "")) : text, { status: upstream.status, headers });
   }
   // Video players need the size. It is only right when nothing was unpacked on the way.
   const size = upstream.headers.get("content-length");
@@ -103,7 +103,7 @@ async function handle(request: NextRequest): Promise<Response> {
   if (mode === "admin") return Response.redirect(target, 302);
   if (mode === "dynamic" && isFormAddress(pathname, searchParams) && canFollow(request.headers.get("sec-fetch-mode")) && (await directMode(publicUrl(request)))) {
     // 307 repeats the form with everything in it. WordPress needs the full address of the page it was on.
-    return new Response(null, { status: 307, headers: { location: target, "cache-control": "private, no-store", "referrer-policy": "no-referrer-when-downgrade" } });
+    return new Response(null, { status: 307, headers: { location: asGuest(target, isGuest(request.headers.get("cookie") ?? "")), "cache-control": "private, no-store", "referrer-policy": "no-referrer-when-downgrade" } });
   }
   if (mode === "dynamic") return passThrough(request, target);
   if (mode === "asset") return sendFile(request, target);

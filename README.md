@@ -68,10 +68,16 @@ It only reads pages. It does not compare screenshots, and it does not send forms
 - 15 pages compared, a form, a page password, comments, `admin-ajax.php`, and an edit reaching the live site.
 - WooCommerce on that site: simple, variable and virtual products, separate carts, a coupon, shipping, cash on delivery
   through the block and the classic checkout, sign-up, login, logout, order history, a price change, and links in email.
+- Stripe in test mode on that site: a card payment through both checkouts, a declined card, a retry with a card that
+  asks for 3-D Secure, and Stripe's own notice reaching the order.
+- Elementor (free): layout, fonts, tabs, accordion, carousel, lightbox, video, and an edit reaching the live site.
+- Contact Form 7 with a file field, and WPForms Lite with and without a page reload. When the owner is logged in to
+  WordPress in the same browser, WPForms needs version 0.3.3 of the plugin.
 
 ## Not tested yet
 
-- Page builders and form plugins on that setup, card and online payments, refunds, subscriptions and email delivery.
+- Refunds, subscriptions, other payment services, wallets such as Google Pay, email delivery, Elementor Pro and other
+  page builders and form plugins on that setup.
 
 ## Speed demo
 
