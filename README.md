@@ -62,10 +62,14 @@ It only reads pages. It does not compare screenshots, and it does not send forms
 - Password-protected pages, a cart per visitor, partial files for video, and WordPress being down.
 - An earlier version: a guest order with cash on delivery, and Contact Form 7 with a file upload.
 
+## Tested online
+
+- One WordPress site on shared hosting with the live site on Vercel, put online with the Deploy button.
+- 15 pages compared, a form, a page password, comments, `admin-ajax.php`, and an edit reaching the live site.
+
 ## Not tested yet
 
-- Vercel, the Deploy button, and WordPress and Next.js on different servers.
-- Card payments, email delivery, memberships and customer logins through the live address.
+- Shops, page builders and form plugins on that setup, and card payments, email delivery and customer logins.
 
 ## Speed demo
 
