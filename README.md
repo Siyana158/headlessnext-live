@@ -19,6 +19,19 @@ comments, password pages and `admin-ajax.php` requests that come from Vercel's s
 visitor's own browser sends those to WordPress.
 The Deploy button copies the public repository named in `HEADLESSNEXT_LIVE_REPO`. That repository must exist first.
 
+## Updates
+
+Every build on Vercel installs the newest release, which is the `stable` branch of this repository.
+WordPress shows when a newer version is out. To install it from there, make a Deploy Hook once: in Vercel open the
+project, then Settings > Git > Deploy Hooks, and paste its address under Settings > Live Site in WordPress.
+**Redeploy** in Vercel does the same. If an update fails to build, the site that is online stays online.
+
+- Pages and files that you add stay. Changes to files that came with the app are replaced, and so is `package.json`.
+- Set `HEADLESSNEXT_VERSION` in Vercel to a version such as `v0.2.0` to stay on it, or to `off` to build your own files.
+
+To release a version: raise it with `npm version 0.2.1 --no-git-tag-version`, test it on `main`, then tag it and move
+`stable`: `git tag v0.2.1 && git push origin v0.2.1 main:stable`. Every site gets it at its next build.
+
 ## Check a site first
 
 `npm run check-site -- <WordPress URL> <live URL>` opens the site's pages in both places and reports
